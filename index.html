@@ -18,10 +18,11 @@ button:disabled{opacity:.35;cursor:default}
 details{width:100%;background:#e7f5ff;border:2px solid #74c0fc;border-radius:12px;padding:9px 14px}
 summary{font-weight:700;cursor:pointer}
 details ul{padding-left:20px;margin-top:6px}
-#tablero{display:grid;gap:0;user-select:none;touch-action:manipulation}
+#tablero{max-width:100%;overflow-x:auto;padding:1px;display:grid;gap:0;user-select:none;touch-action:manipulation}
 .c{width:var(--t);height:var(--t);border:1px solid #9c8fc4;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;font-weight:800;font-size:calc(var(--t)*.4)}
 .c.circ::before,.p.circ::before{content:"";position:absolute;width:82%;height:82%;border:2.5px solid #e8590c;border-radius:50%}
 .c.s{background:#b2f2bb}
+.c.dada{background:#ffe066;cursor:default}
 .c.x::after{content:"✕";color:#adb5bd;font-weight:400}
 .c.sel{outline:4px solid #f06595;outline-offset:-4px;z-index:1}
 .c.mal{background:#ffc9c9}
@@ -46,8 +47,9 @@ details ul{padding-left:20px;margin-top:6px}
 <li>Esconde en la cuadrícula una <b>serpiente numerada</b>: una casilla tras otra, del 1 al número final, moviéndose en horizontal o vertical.</li>
 <li>La serpiente <b>no se toca a sí misma</b>, ni siquiera en diagonal (salvo el propio recodo al doblar).</li>
 <li>Están marcados con círculo <b>todos los números primos</b>, dentro y fuera. Una casilla con círculo lleva un número primo de la serpiente; una sin círculo está vacía o lleva un número que no es primo.</li>
-<li>Los números de fuera dicen <b>cuántas casillas</b> de esa fila o columna ocupa la serpiente. Si hay un círculo, esa cantidad es un número primo (2, 3, 5 o 7) que tienes que averiguar.</li>
+<li>Los números de fuera dicen <b>cuántas casillas</b> de esa fila o columna ocupa la serpiente. Si hay un círculo, esa cantidad es un número primo (2, 3, 5, 7, 11 o 13) que tienes que averiguar.</li>
 <li>El 1 <b>no</b> es primo.</li>
+<li>Los números sobre <b>fondo amarillo</b> vienen ya puestos (nivel Anaconda). Si el tablero no cabe, desplázalo hacia los lados.</li>
 </ul>
 <p style="margin-top:6px"><b>Controles:</b> con <b>🐍 Cuerpo</b> y <b>✕ Vacía</b> marcas casillas. Con <b>🔢 Número</b>, cada toque escribe el número elegido y pasa al siguiente (o al anterior). Toca un círculo de fuera para apuntar qué primo crees que es. Teclado: cifras para escribir en la casilla marcada, Supr para borrar.</p>
 </details>
@@ -65,7 +67,7 @@ details ul{padding-left:20px;margin-top:6px}
 <div id="msg" role="status"></div>
 </main>
 <script>
-const NIVELES = [{"nombre":"Cría","n":4,"L":11,"circ":[0,0,1,0,1,0,0,0,1,0,0,0,0,1,0,1],"filas":[null,null,null,4],"cols":[4,1,null,4]},{"nombre":"Culebra","n":6,"L":19,"circ":[0,0,1,0,1,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,1],"filas":[4,null,4,null,null,null],"cols":[null,1,4,null,null,null]},{"nombre":"Víbora","n":8,"L":31,"circ":[0,1,0,0,1,0,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1],"filas":[null,null,null,null,null,4,1,null],"cols":[1,null,null,4,4,null,null,8]},{"nombre":"Pitón","n":10,"L":45,"circ":[0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0],"filas":[6,null,null,4,null,null,null,6,4,6],"cols":[4,6,6,1,4,4,8,null,null,4]}];
+const NIVELES = [{"nombre":"Cría","n":4,"L":11,"circ":[0,0,1,0,1,0,0,0,1,0,0,0,0,1,0,1],"filas":[null,null,null,4],"cols":[4,1,null,4]},{"nombre":"Culebra","n":6,"L":19,"circ":[0,0,1,0,1,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,1],"filas":[4,null,4,null,null,null],"cols":[null,1,4,null,null,null]},{"nombre":"Víbora","n":8,"L":31,"circ":[0,1,0,0,1,0,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1],"filas":[null,null,null,null,null,4,1,null],"cols":[1,null,null,4,4,null,null,8]},{"nombre":"Pitón","n":10,"L":45,"circ":[0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0],"filas":[6,null,null,4,null,null,null,6,4,6],"cols":[4,6,6,1,4,4,8,null,null,4]},{"nombre":"Anaconda","n":15,"L":100,"circ":[0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0],"filas":[10,null,9,6,8,null,4,null,null,6,8,null,10,null,9],"cols":[9,null,null,9,4,4,8,8,null,8,8,null,6,4,8],"dadas":{"0":36,"44":60,"52":48,"95":1,"122":24,"130":72,"168":12,"174":96,"192":100,"222":84}}];
 const $ = id => document.getElementById(id);
 const primo = n => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
 const CLAVE = 'serpiente-prima';
@@ -76,7 +78,9 @@ const nv = () => NIVELES[act];
 // casilla: 0 nada, 'x' vacía, 's' cuerpo, número
 function estado() {
   datos.e = datos.e || {};
-  return datos.e[act] = datos.e[act] || { c: Array(nv().n * nv().n).fill(0), m: {}, hecho: false };
+  const E = datos.e[act] = datos.e[act] || { c: Array(nv().n * nv().n).fill(0), m: {}, hecho: false };
+  for (const i in nv().dadas || {}) E.c[i] = nv().dadas[i];   // números ya puestos
+  return E;
 }
 const guardar = () => { datos.act = act; try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {} };
 const ocupada = v => v === 's' || v > 0;
@@ -87,7 +91,7 @@ function apuntar() { pila.push(JSON.stringify(estado())); if (pila.length > 500)
 
 function pintar() {
   const { n, L, circ, filas, cols } = nv(), E = estado(), T = $('tablero');
-  const t = Math.min(52, Math.floor((Math.min(innerWidth, 600) - 30) / (n + 1)));
+  const t = Math.max(30, Math.min(52, Math.floor((Math.min(innerWidth, 600) - 30) / (n + 1))));
   T.style.setProperty('--t', t + 'px');
   T.style.gridTemplateColumns = `repeat(${n + 1},var(--t))`;
   T.innerHTML = '';
@@ -108,7 +112,7 @@ function pintar() {
       d.title = 'Llevas ' + hay + '. Toca para apuntar el primo';
       d.onclick = () => {
         apuntar();
-        const op = [0, 2, 3, 5, 7].filter(x => x <= n);
+        const op = [0, 2, 3, 5, 7, 11, 13].filter(x => x <= n);
         E.m[clave] = op[(op.indexOf(E.m[clave] || 0) + 1) % op.length];
         guardar(); pintar();
       };
@@ -122,7 +126,7 @@ function pintar() {
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       const i = r * n + c, v = E.c[i], d = document.createElement('div');
-      d.className = 'c' + (circ[i] ? ' circ' : '') + (ocupada(v) ? ' s' : '') + (v === 'x' ? ' x' : '') + (i === sel ? ' sel' : '');
+      d.className = 'c' + (circ[i] ? ' circ' : '') + (ocupada(v) ? ' s' : '') + (v === 'x' ? ' x' : '') + (i === sel ? ' sel' : '') + ((nv().dadas || {})[i] ? ' dada' : '');
       d.dataset.i = i;
       if (v > 0) {
         d.innerHTML = '<span>' + v + '</span>';
@@ -154,7 +158,7 @@ function pintar() {
 
 function poner(i, v) {
   const E = estado();
-  if (E.c[i] === v) return;
+  if (E.c[i] === v || (nv().dadas || {})[i]) return;
   apuntar(); E.c[i] = v; malas = []; mensaje('');
   guardar();
 }
@@ -162,7 +166,9 @@ function poner(i, v) {
 function tocar(i) {
   const v = estado().c[i];
   sel = i;
-  if (herr === 's') poner(i, ocupada(v) ? 0 : 's');
+  const dada = (nv().dadas || {})[i];
+  if (dada) { if (herr === 'n') num = Math.min(nv().L, Math.max(1, dada + paso)); }
+  else if (herr === 's') poner(i, ocupada(v) ? 0 : 's');
   else if (herr === 'x') poner(i, v === 'x' ? 0 : 'x');
   else if (herr === 'b') poner(i, 0);
   else {
